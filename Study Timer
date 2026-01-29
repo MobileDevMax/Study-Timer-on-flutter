@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(MyApp());
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Study Timer',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: StudyTimerPage(),
+    );
+  }
+}
+
+class StudyTimerPage extends StatefulWidget {
+  @override
+  _StudyTimerPageState createState() => _StudyTimerPageState();
+}
+
+class _StudyTimerPageState extends State<StudyTimerPage> {
+  late StudyTimeService _studyService;
+
+  @override
+  void initState() {
+    super.initState();
+    _studyService = StudyTimeService();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final totalMinutes = _studyService.getTotalStudyTime().inMinutes;
+
+    return Scaffold(
+      appBar: AppBar(title: Text('Study Timer')),
+      body: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          children: [
+            Text(
+              'Total study time: $totalMinutes minutes',
+              style: TextStyle(fontSize: 24),
+            ),
+            SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _studyService.startSession();
+                });
+              },
+              child: Text('Start Session'),
+            ),
+            SizedBox(height: 10),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _studyService.endSession();
+                });
+              },
+              child: Text('End Session'),
+            ),
+            SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _studyService.reset();
+                });
+              },
+              style: ElevatedButton.styleFrom(primary: Colors.red),
+              child: Text('Reset All'),
+            ),
+            SizedBox(height: 30),
+            Expanded(
+              child: ListView(
+                children: _studyService
+                    .getSessions()
+                    .map((session) => ListTile(
+                          title: Text(
+                              'Session: ${session.startTime} - ${session.endTime}'),
+                          subtitle: Text(
+                              'Duration: ${session.duration.inMinutes} minutes'),
+                        ))
+                    .toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class StudySession {
+  final DateTime startTime;
+  DateTime? endTime;
+
+  StudySession({required this.startTime, this.endTime});
+
+  Duration get duration {
+    if (endTime != null) {
+      return endTime!.difference(startTime);
+    } else {
+      return Duration.zero;
+    }
+  }
+}
+
+class StudyTimeService {
+  final List<StudySession> _sessions = [];
+  StudySession? _currentSession;
+
+  void startSession() {
+    if (_currentSession == null) {
+      _currentSession = StudySession(startTime: DateTime.now());
+    } else {
+    }
+  }
+
+  void endSession() {
+    if (_currentSession != null) {
+      _currentSession!.endTime = DateTime.now();
+      _sessions.add(_currentSession!);
+      _currentSession = null;
+    }
+  }
+
+  Duration getTotalStudyTime() {
+    Duration total = Duration.zero;
+    for (var session in _sessions) {
+      total += session.duration;
+    }
+    return total;
+  }
+
+  List<StudySession> getSessions() {
+    return _sessions;
+  }
+
+  void reset() {
+    _sessions.clear();
+    _currentSession = null;
+  }
+}
